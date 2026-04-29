@@ -37,12 +37,40 @@ def test_everything():
     region = {"top": win.top, "left": win.left, "width": win.width, "height": win.height}
     vision = TimbermanVision(region=region)
     
-    # 4. Capture Test
+    # 4. Capture and Debug Visualization
     img = vision.get_screenshot()
-    cv2.imwrite("test_capture.png", img)
-    print(f"Saved test capture to 'test_capture.png' ({img.shape[1]}x{img.shape[0]})")
+    height, width = img.shape[:2]
+    
+    # Define points to visualize (matching vision.py adjusted logic)
+    left_x, right_x = int(width * 0.375), int(width * 0.625)
+    y_level = int(height * 0.55)
+    center_pt = (int(width * 0.5), int(height * 0.45))
+    player_check_pt = (int(width * 0.30), int(height * 0.85))
+    
+    # Get pixel values for debugging
+    left_pixel = img[y_level, left_x]
+    right_pixel = img[y_level, right_x]
+    game_over_pixel = img[center_pt[1], center_pt[0]]
+    player_pixel = img[player_check_pt[1], player_check_pt[0]]
 
-    # 5. Control Test (Will perform actions in game)
+    # Draw sensors
+    cv2.circle(img, (left_x, y_level), 5, (0, 0, 255), -1)   # Red: Left branch
+    cv2.circle(img, (right_x, y_level), 5, (0, 0, 255), -1)  # Red: Right branch
+    cv2.circle(img, center_pt, 5, (255, 0, 0), -1)          # Blue: Game over
+    cv2.circle(img, player_check_pt, 5, (0, 255, 0), -1)    # Green: Player pos
+    
+    cv2.imwrite("test_capture_debug.png", img)
+    print(f"Saved debug capture to 'test_capture_debug.png'")
+    print(f"SENSOR DATA (BGR):")
+    print(f" - Left Branch Pixel: {left_pixel}")
+    print(f" - Right Branch Pixel: {right_pixel}")
+    print(f" - Player Pos Pixel: {player_pixel}")
+    print(f" - Game Over Pixel: {game_over_pixel}")
+
+    # 5. Get Observation Test
+    obs = vision.get_observation()
+    print(f"Observation: [Left: {obs[0]}, Right: {obs[1]}, Pos: {obs[2]}]")
+    print(f"Game Over Detected: {vision.is_game_over()}")
     print("WARNING: Performing LEFT and RIGHT moves in 2 seconds...")
     time.sleep(2)
     
