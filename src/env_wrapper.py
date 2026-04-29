@@ -10,32 +10,36 @@ class TimbermanEnv(gym.Env):
         self.vision = TimbermanVision(region=game_region)
         self.controller = TimbermanController()
 
-        # Akcje: 0 = Lewo, 1 = Prawo
+        # Actions: 0 = Left, 1 = Right
         self.action_space = spaces.Discrete(2)
         
-        # Obserwacje: Wektor cech z wizji (np. 3 wartości)
+        # Observations: Feature vector from vision (e.g., 3 values)
         self.observation_space = spaces.Box(low=0, high=1, shape=(3,), dtype=np.float32)
 
     def step(self, action):
-        # 1. Wykonanie akcji
+        # 1. Execute action
         if action == 0:
             self.controller.move_left()
         else:
             self.controller.move_right()
 
-        # 2. Pobranie nowego stanu
+        # 2. Get new observation
         obs = self.vision.get_observation()
 
-        # 3. Obliczenie nagrody i sprawdzenie końca gry
-        # TODO: Implementacja logiki nagród i detekcji końca gry
-        reward = 1.0
-        terminated = False 
+        # 3. Check for game over state
+        terminated = self.vision.is_game_over()
+        
+        # 4. Calculate reward
+        # TODO: Refine reward logic (e.g., +1 per move, -100 for death)
+        reward = 1.0 if not terminated else -10.0
+        
         truncated = False
         info = {}
 
         return obs, reward, terminated, truncated, info
 
     def reset(self, seed=None, options=None):
+        """Resets the environment by triggering a game restart."""
         super().reset(seed=seed)
         self.controller.restart_game()
         obs = self.vision.get_observation()

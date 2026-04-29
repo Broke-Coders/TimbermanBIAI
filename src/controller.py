@@ -1,18 +1,45 @@
 import pydirectinput
 import time
+import pygetwindow as gw
+import ctypes
 
 class TimbermanController:
-    def __init__(self):
-        # Konfiguracja pydirectinput
+    def __init__(self, window_title="Timberman"):
+        # Configure pydirectinput
         pydirectinput.PAUSE = 0.01
+        self.window_title = window_title
+
+    def focus_window(self):
+        """Activates and brings the game window to the foreground."""
+        try:
+            windows = [w for w in gw.getWindowsWithTitle(self.window_title) if w.title == self.window_title]
+            if windows:
+                win = windows[0]
+                # Use Win32 API for reliable window activation
+                hwnd = win._hWnd
+                ctypes.windll.user32.ShowWindow(hwnd, 5) # SW_SHOW
+                ctypes.windll.user32.SetForegroundWindow(hwnd)
+                time.sleep(0.5)
+                return True
+        except Exception as e:
+            print(f"Error activating window: {e}")
+        return False
 
     def move_left(self):
+        """Simulates left arrow key press."""
         pydirectinput.press('left')
 
     def move_right(self):
+        """Simulates right arrow key press."""
         pydirectinput.press('right')
 
     def restart_game(self):
-        # Wciśnięce spacji/konkretnego klawisza restartu
+        """Triggers game restart sequence by focusing window and pressing Space."""
+        self.focus_window()
+        
+        # Send Space to restart/start the game
         pydirectinput.press('space')
-        time.sleep(1)
+        time.sleep(0.5)
+        # Secondary press to ensure game starts from menus
+        pydirectinput.press('space')
+        time.sleep(1.0)
