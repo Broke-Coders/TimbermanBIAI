@@ -34,12 +34,15 @@ class TimbermanController:
         pydirectinput.press('right')
 
     def restart_game(self):
-        """Triggers game restart sequence by focusing window and pressing Space."""
+        """Triggers game restart sequence by focusing window and pressing Space/Enter."""
         self.focus_window()
         
-        # Send Space to restart/start the game
+        # Send keys to restart/start the game
         pydirectinput.press('space')
+        time.sleep(0.2)
+        pydirectinput.press('enter')
         time.sleep(0.5)
-        # Secondary press to ensure game starts from menus
+        
+        # Backup presses to ensure we pass through menus
         pydirectinput.press('space')
         time.sleep(1.0)

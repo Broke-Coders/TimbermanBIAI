@@ -30,8 +30,8 @@ class TimbermanEnv(gym.Env):
         terminated = self.vision.is_game_over()
         
         # 4. Calculate reward
-        # TODO: Refine reward logic (e.g., +1 per move, -100 for death)
-        reward = 1.0 if not terminated else -10.0
+        # Positive reward for survival, significant penalty for losing
+        reward = 1.0 if not terminated else -100.0
         
         truncated = False
         info = {}
