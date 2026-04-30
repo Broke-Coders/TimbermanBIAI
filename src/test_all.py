@@ -1,11 +1,17 @@
 import time
 import cv2
 import pygetwindow as gw
+import os
 from controller import TimbermanController
 from vision import TimbermanVision
 
 def test_everything():
     print("--- TIMBERMAN AI INTEGRATION TEST ---")
+    
+    # Get project root to save images in the right place
+    script_dir = os.path.dirname(os.path.abspath(__file__))
+    project_root = os.path.dirname(script_dir)
+    print(f"Project root detected at: {project_root}")
     
     # 1. Window Detection
     title = "Timberman"
@@ -42,30 +48,37 @@ def test_everything():
     height, width = img.shape[:2]
     
     # Define points to visualize (matching vision.py adjusted logic)
-    left_x, right_x = int(width * 0.375), int(width * 0.625)
-    y_level = int(height * 0.55)
+    left_x, right_x = int(width * 0.35), int(width * 0.65)
+    y_level = int(height * 0.50)  # Raised back to 50%
     center_pt = (int(width * 0.5), int(height * 0.45))
-    player_check_pt = (int(width * 0.30), int(height * 0.85))
-    
-    # Get pixel values for debugging
-    left_pixel = img[y_level, left_x]
-    right_pixel = img[y_level, right_x]
-    game_over_pixel = img[center_pt[1], center_pt[0]]
-    player_pixel = img[player_check_pt[1], player_check_pt[0]]
+    player_check_pt = (int(width * 0.34), int(height * 0.74))
 
-    # Draw sensors
-    cv2.circle(img, (left_x, y_level), 5, (0, 0, 255), -1)   # Red: Left branch
-    cv2.circle(img, (right_x, y_level), 5, (0, 0, 255), -1)  # Red: Right branch
-    cv2.circle(img, center_pt, 5, (255, 0, 0), -1)          # Blue: Game over
-    cv2.circle(img, player_check_pt, 5, (0, 255, 0), -1)    # Green: Player pos
+    # Define region drawing for debug
+    size = 10
     
-    cv2.imwrite("test_capture_debug.png", img)
-    print(f"Saved debug capture to 'test_capture_debug.png'")
-    print(f"SENSOR DATA (BGR):")
-    print(f" - Left Branch Pixel: {left_pixel}")
-    print(f" - Right Branch Pixel: {right_pixel}")
-    print(f" - Player Pos Pixel: {player_pixel}")
-    print(f" - Game Over Pixel: {game_over_pixel}")
+    # Get values for debugging (using mean of region)
+    def get_mean(x, y):
+        return np.mean(img[y-size:y+size, x-size:x+size])
+
+    left_val = get_mean(left_x, y_level)
+    right_val = get_mean(right_x, y_level)
+    player_val = get_mean(player_check_pt[0], player_check_pt[1])
+    game_over_pixel = img[center_pt[1], center_pt[0]]
+
+    # Draw sensors (rectangles for regions)
+    cv2.rectangle(img, (left_x-size, y_level-size), (left_x+size, y_level+size), (0, 0, 255), 2)
+    cv2.rectangle(img, (right_x-size, y_level-size), (right_x+size, y_level+size), (0, 0, 255), 2)
+    cv2.circle(img, center_pt, 5, (255, 0, 0), -1)
+    cv2.rectangle(img, (player_check_pt[0]-size, player_check_pt[1]-size), (player_check_pt[0]+size, player_check_pt[1]+size), (0, 255, 0), 2)
+    
+    debug_path = os.path.join(project_root, "test_capture_debug.png")
+    cv2.imwrite(debug_path, img)
+    print(f"Saved debug capture to '{debug_path}'")
+    print(f"SENSOR DATA (Region Mean):")
+    print(f" - Left Branch Val: {left_val:.2f} (Branch if < 100)")
+    print(f" - Right Branch Val: {right_val:.2f} (Branch if < 100)")
+    print(f" - Player Val: {player_val:.2f} (Left if < 160)")
+    print(f" - Game Over Pixel BGR: {game_over_pixel}")
 
     # 5. Get Observation Test
     obs = vision.get_observation()

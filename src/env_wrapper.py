@@ -23,6 +23,10 @@ class TimbermanEnv(gym.Env):
         else:
             self.controller.move_right()
 
+        # Wait for animation to finish (crucial for screen-based RL)
+        import time
+        time.sleep(0.1)
+
         # 2. Get new observation
         obs = self.vision.get_observation()
 

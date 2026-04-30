@@ -31,11 +31,17 @@ def capture_debug():
         "height": win.height
     }
 
+    # Get project root to save images in the right place
+    script_dir = os.path.dirname(os.path.abspath(__file__))
+    project_root = os.path.dirname(script_dir)
+
     with mss() as sct:
         screenshot = sct.grab(region)
         img = np.array(screenshot)
-        cv2.imwrite("game_debug.png", img)
-        print(f"Zapisano zrzut ekranu do game_debug.png (Rozmiar: {win.width}x{win.height})")
+        debug_path = os.path.join(project_root, "game_debug.png")
+        cv2.imwrite(debug_path, img)
+        print(f"Zapisano zrzut ekranu do {debug_path} (Rozmiar: {win.width}x{win.height})")
 
 if __name__ == "__main__":
+    import os
     capture_debug()
