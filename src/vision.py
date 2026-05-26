@@ -48,19 +48,23 @@ class TimbermanVision:
         return False
 
     def get_observation(self):
-        """Narrow-Vision 3.1: Precision horizontal scan strips (8% width)."""
+        """Narrow-Vision 3.2: Precision horizontal scan strips with decoupled widths."""
         img = self.get_screenshot()
         height, width = img.shape[:2]
 
         # Y-Levels
-        upper_y = int(height * 0.45) # Look ahead (i+1)
-        lower_y = int(height * 0.65) # Immediate danger (i)
+        upper_y = int(height * 0.45) # Highest (Red)
+        lower_y = int(height * 0.65) # Level i+1 (Orange)
         player_check_y = int(height * 0.76)
 
-        # X-Ranges (8% width, tight to the trunk)
-        # Trunk is approx 40%-60%
-        l_x1, l_x2 = int(width * 0.32), int(width * 0.40)
-        r_x1, r_x2 = int(width * 0.60), int(width * 0.68)
+        # X-Ranges: RED (Highest) - 8% width
+        red_l_x1, red_l_x2 = int(width * 0.32), int(width * 0.40)
+        red_r_x1, red_r_x2 = int(width * 0.60), int(width * 0.68)
+        
+        # X-Ranges: ORANGE (Level i+1 / Middle) - 6.5% width (1.5% narrower)
+        # Prevents false positives from the ninja's sword
+        ora_l_x1, ora_l_x2 = int(width * 0.335), int(width * 0.40)
+        ora_r_x1, ora_r_x2 = int(width * 0.60), int(width * 0.665)
 
         def check_strip(x1, x2, y, thickness=10, threshold=40):
             """Scans a narrow horizontal strip for black outlines."""
@@ -81,11 +85,11 @@ class TimbermanVision:
         player_pos = 0 if left_player_val < right_player_val else 1
 
         # 2. Dual-Level Branch Detection (The 5D Vector)
-        # Order: [Upper_L, Upper_R, Lower_L, Lower_R, Player_Pos]
+        # Order: [Red_L, Red_R, Orange_L, Orange_R, Player_Pos]
         return np.array([
-            check_strip(l_x1, l_x2, upper_y), # obs[0]
-            check_strip(r_x1, r_x2, upper_y), # obs[1]
-            check_strip(l_x1, l_x2, lower_y), # obs[2]
-            check_strip(r_x1, r_x2, lower_y), # obs[3]
+            check_strip(red_l_x1, red_l_x2, upper_y), # obs[0] (Red / Highest)
+            check_strip(red_r_x1, red_r_x2, upper_y), # obs[1] (Red / Highest)
+            check_strip(ora_l_x1, ora_l_x2, lower_y), # obs[2] (Orange / i+1)
+            check_strip(ora_r_x1, ora_r_x2, lower_y), # obs[3] (Orange / i+1)
             float(player_pos)                # obs[4]
         ], dtype=np.float32)
