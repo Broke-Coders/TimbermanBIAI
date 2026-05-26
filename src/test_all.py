@@ -1,5 +1,6 @@
 import time
 import cv2
+import numpy as np
 import pygetwindow as gw
 import os
 from controller import TimbermanController
@@ -47,42 +48,40 @@ def test_everything():
     img = vision.get_screenshot()
     height, width = img.shape[:2]
     
-    # Define points to visualize (matching vision.py adjusted logic)
-    left_x, right_x = int(width * 0.35), int(width * 0.65)
-    y_level = int(height * 0.50)  # Raised back to 50%
+    # Define Narrow-Vision 3.1 visualization
+    upper_y = int(height * 0.45)
+    lower_y = int(height * 0.65)
+    player_check_y = int(height * 0.76)
+    
+    # 8% width strips
+    l_x1, l_x2 = int(width * 0.32), int(width * 0.40)
+    r_x1, r_x2 = int(width * 0.60), int(width * 0.68)
+    
     center_pt = (int(width * 0.5), int(height * 0.45))
-    player_check_pt = (int(width * 0.34), int(height * 0.74))
-
-    # Define region drawing for debug
     size = 10
+
+    # Draw strips (Upper and Lower)
+    cv2.rectangle(img, (l_x1, upper_y-size), (l_x2, upper_y+size), (0, 0, 255), 2)
+    cv2.rectangle(img, (r_x1, upper_y-size), (r_x2, upper_y+size), (0, 0, 255), 2)
+    cv2.rectangle(img, (l_x1, lower_y-size), (l_x2, lower_y+size), (0, 165, 255), 2) # Orange for lower
+    cv2.rectangle(img, (r_x1, lower_y-size), (r_x2, lower_y+size), (0, 165, 255), 2)
     
-    # Get values for debugging (using mean of region)
-    def get_mean(x, y):
-        return np.mean(img[y-size:y+size, x-size:x+size])
-
-    left_val = get_mean(left_x, y_level)
-    right_val = get_mean(right_x, y_level)
-    player_val = get_mean(player_check_pt[0], player_check_pt[1])
-    game_over_pixel = img[center_pt[1], center_pt[0]]
-
-    # Draw sensors (rectangles for regions)
-    cv2.rectangle(img, (left_x-size, y_level-size), (left_x+size, y_level+size), (0, 0, 255), 2)
-    cv2.rectangle(img, (right_x-size, y_level-size), (right_x+size, y_level+size), (0, 0, 255), 2)
     cv2.circle(img, center_pt, 5, (255, 0, 0), -1)
-    cv2.rectangle(img, (player_check_pt[0]-size, player_check_pt[1]-size), (player_check_pt[0]+size, player_check_pt[1]+size), (0, 255, 0), 2)
     
+    # Player check regions
+    cv2.rectangle(img, (int(width * 0.34)-15, player_check_y-15), (int(width * 0.34)+15, player_check_y+15), (0, 255, 0), 1)
+    cv2.rectangle(img, (int(width * 0.66)-15, player_check_y-15), (int(width * 0.66)+15, player_check_y+15), (0, 255, 0), 1)
+
     debug_path = os.path.join(project_root, "test_capture_debug.png")
     cv2.imwrite(debug_path, img)
     print(f"Saved debug capture to '{debug_path}'")
-    print(f"SENSOR DATA (Region Mean):")
-    print(f" - Left Branch Val: {left_val:.2f} (Branch if < 100)")
-    print(f" - Right Branch Val: {right_val:.2f} (Branch if < 100)")
-    print(f" - Player Val: {player_val:.2f} (Left if < 160)")
-    print(f" - Game Over Pixel BGR: {game_over_pixel}")
-
+    
     # 5. Get Observation Test
     obs = vision.get_observation()
-    print(f"Observation: [Left: {obs[0]}, Right: {obs[1]}, Pos: {obs[2]}]")
+    print(f"Observation (5D):")
+    print(f" - Upper [L:{obs[0]}, R:{obs[1]}]")
+    print(f" - Lower [L:{obs[2]}, R:{obs[3]}]")
+    print(f" - Player Pos: {'LEFT' if obs[4]==0 else 'RIGHT'} ({obs[4]})")
     print(f"Game Over Detected: {vision.is_game_over()}")
     print("WARNING: Performing LEFT and RIGHT moves in 2 seconds...")
     time.sleep(2)
