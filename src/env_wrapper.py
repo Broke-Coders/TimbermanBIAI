@@ -13,8 +13,8 @@ class TimbermanEnv(gym.Env):
         # Actions: 0 = Left, 1 = Right
         self.action_space = spaces.Discrete(2)
         
-        # Observations: Feature vector from vision (e.g., 3 values)
-        self.observation_space = spaces.Box(low=0, high=1, shape=(3,), dtype=np.float32)
+        # Observations: Feature vector [Upper_L, Upper_R, Lower_L, Lower_R, Pos]
+        self.observation_space = spaces.Box(low=0, high=1, shape=(5,), dtype=np.float32)
 
     def step(self, action):
         # 1. Execute action
