@@ -21,26 +21,17 @@ def live_test():
     
     try:
         while True:
-            img = vision.get_screenshot()
-            height, width = img.shape[:2]
+            obs = vision.get_observation()
             
-            upper_y = int(height * 0.45)
-            lower_y = int(height * 0.65)
-            l_x1, l_x2 = int(width * 0.32), int(width * 0.40)
-            r_x1, r_x2 = int(width * 0.60), int(width * 0.68)
-            size = 10
+            # Mapping from vision.py: 
+            # [Red_L, Red_R, Orange_L, Orange_R, Player_Pos]
+            u_l = "[!] " if obs[0] == 1.0 else "    "
+            u_r = " [!]" if obs[1] == 1.0 else "    "
+            l_l = "[X] " if obs[2] == 1.0 else "    "
+            l_r = " [X]" if obs[3] == 1.0 else "    "
+            p_pos = "LEFT " if obs[4] == 0.0 else "RIGHT"
             
-            def check_strip(x1, x2, y):
-                roi = img[y-size:y+size, x1:x2]
-                if roi.size == 0: return False
-                return np.min(roi) < 40
-                
-            u_l = "[!] " if check_strip(l_x1, l_x2, upper_y) else "    "
-            u_r = " [!]" if check_strip(r_x1, r_x2, upper_y) else "    "
-            l_l = "[X] " if check_strip(l_x1, l_x2, lower_y) else "    "
-            l_r = " [X]" if check_strip(r_x1, r_x2, lower_y) else "    "
-            
-            print(f"Upper: {u_l}   {u_r} | Lower: {l_l}   {l_r}", end='\r')
+            print(f"Upper: {u_l} {u_r} | Lower: {l_l} {l_r} | Player: {p_pos}", end='\r')
             time.sleep(0.05)
             
     except KeyboardInterrupt:
