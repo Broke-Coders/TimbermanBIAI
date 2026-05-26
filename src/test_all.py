@@ -48,23 +48,27 @@ def test_everything():
     img = vision.get_screenshot()
     height, width = img.shape[:2]
     
-    # Define Narrow-Vision 3.1 visualization
-    upper_y = int(height * 0.45)
-    lower_y = int(height * 0.65)
+    # Define Narrow-Vision 3.2 visualization
+    upper_y = int(height * 0.45) # Red
+    lower_y = int(height * 0.65) # Orange
     player_check_y = int(height * 0.76)
     
-    # 8% width strips
-    l_x1, l_x2 = int(width * 0.32), int(width * 0.40)
-    r_x1, r_x2 = int(width * 0.60), int(width * 0.68)
+    # RED (Highest) - 8% width strips
+    red_l_x1, red_l_x2 = int(width * 0.32), int(width * 0.40)
+    red_r_x1, red_r_x2 = int(width * 0.60), int(width * 0.68)
+
+    # ORANGE (Level i+1) - 6.5% width strips
+    ora_l_x1, ora_l_x2 = int(width * 0.335), int(width * 0.40)
+    ora_r_x1, ora_r_x2 = int(width * 0.60), int(width * 0.665)
     
     center_pt = (int(width * 0.5), int(height * 0.45))
     size = 10
 
-    # Draw strips (Upper and Lower)
-    cv2.rectangle(img, (l_x1, upper_y-size), (l_x2, upper_y+size), (0, 0, 255), 2)
-    cv2.rectangle(img, (r_x1, upper_y-size), (r_x2, upper_y+size), (0, 0, 255), 2)
-    cv2.rectangle(img, (l_x1, lower_y-size), (l_x2, lower_y+size), (0, 165, 255), 2) # Orange for lower
-    cv2.rectangle(img, (r_x1, lower_y-size), (r_x2, lower_y+size), (0, 165, 255), 2)
+    # Draw strips (Upper Red and Lower Orange)
+    cv2.rectangle(img, (red_l_x1, upper_y-size), (red_l_x2, upper_y+size), (0, 0, 255), 2)
+    cv2.rectangle(img, (red_r_x1, upper_y-size), (red_r_x2, upper_y+size), (0, 0, 255), 2)
+    cv2.rectangle(img, (ora_l_x1, lower_y-size), (ora_l_x2, lower_y+size), (0, 165, 255), 2)
+    cv2.rectangle(img, (ora_r_x1, lower_y-size), (ora_r_x2, lower_y+size), (0, 165, 255), 2)
     
     cv2.circle(img, center_pt, 5, (255, 0, 0), -1)
     
