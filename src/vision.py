@@ -48,14 +48,14 @@ class TimbermanVision:
         return False
 
     def get_observation(self):
-        """Full-Height Vision 3.1: Triple-level horizontal scan strips for total safety."""
+        """Full-Height Vision 3.3: Optimized Ground-level to avoid horizon collision."""
         img = self.get_screenshot()
         height, width = img.shape[:2]
 
         # Y-Levels
-        upper_y = int(height * 0.45) # Level i+2 (Red / Highest)
-        mid_y = int(height * 0.65)   # Level i+1 (Orange / Middle)
-        ground_y = int(height * 0.76) # Level i (Yellow / Ground - Same as player)
+        upper_y = int(height * 0.45) # Level i+2 (Red / Highest) - UNCHANGED
+        mid_y = int(height * 0.65)   # Level i+1 (Orange / Middle) - UNCHANGED
+        ground_y = int(height * 0.70) # Level i (Yellow / Ground) - Adjusted to avoid horizon
 
         # X-Ranges: Upper (Red) - 8% width
         red_l_x1, red_l_x2 = int(width * 0.32), int(width * 0.40)
@@ -78,18 +78,27 @@ class TimbermanVision:
             return np.mean(img[y1:y2, x1:x2])
 
         # 1. Player Position (Relative check)
-        left_player_val = get_region_mean(int(width * 0.34), ground_y)
-        right_player_val = get_region_mean(int(width * 0.66), ground_y)
+        left_player_val = get_region_mean(int(width * 0.34), int(height * 0.76))
+        right_player_val = get_region_mean(int(width * 0.66), int(height * 0.76))
         player_pos = 0 if left_player_val < right_player_val else 1
 
-        # 2. Triple-Level Branch Detection (The 7D Vector)
-        # Order: [Upper_L, Upper_R, Mid_L, Mid_R, Ground_L, Ground_R, Player_Pos]
+        # 2. Triple-Level Branch Detection
+        u_l, u_r = check_strip(red_l_x1, red_l_x2, upper_y), check_strip(red_r_x1, red_r_x2, upper_y)
+        m_l, m_r = check_strip(ora_l_x1, ora_l_x2, mid_y), check_strip(ora_r_x1, ora_r_x2, mid_y)
+        
+        # Ground level uses reduced thickness (5) to avoid horizon line
+        g_l = check_strip(ora_l_x1, ora_l_x2, ground_y, thickness=5)
+        g_r = check_strip(ora_r_x1, ora_r_x2, ground_y, thickness=5)
+
+        # 3. Logical Override (Masking):
+        if player_pos == 0: # Player is LEFT
+            g_l = 0.0
+        else:               # Player is RIGHT
+            g_r = 0.0
+
         return np.array([
-            check_strip(red_l_x1, red_l_x2, upper_y), # obs[0] (Upper / Red)
-            check_strip(red_r_x1, red_r_x2, upper_y), # obs[1] (Upper / Red)
-            check_strip(ora_l_x1, ora_l_x2, mid_y),   # obs[2] (Middle / Orange)
-            check_strip(ora_r_x1, ora_r_x2, mid_y),   # obs[3] (Middle / Orange)
-            check_strip(ora_l_x1, ora_l_x2, ground_y),# obs[4] (Ground / Yellow)
-            check_strip(ora_r_x1, ora_r_x2, ground_y),# obs[5] (Ground / Yellow)
-            float(player_pos)                        # obs[6]
+            u_l, u_r,  # Upper / Red
+            m_l, m_r,  # Middle / Orange
+            g_l, g_r,  # Ground / Yellow
+            float(player_pos)
         ], dtype=np.float32)
