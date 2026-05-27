@@ -48,10 +48,11 @@ def test_everything():
     img = vision.get_screenshot()
     height, width = img.shape[:2]
     
-    # Define Full-Height Vision 3.1 visualization
-    upper_y = int(height * 0.45)
-    mid_y = int(height * 0.65)
-    ground_y = int(height * 0.76)
+    # Define Full-Height Vision 3.3 visualization
+    upper_y = int(height * 0.45) # Red
+    mid_y = int(height * 0.65)   # Orange
+    ground_y = int(height * 0.70) # Yellow (Adjusted for horizon fix)
+    player_check_y = int(height * 0.76) # Ground level for player check
     
     # RED (Highest) - 8% width strips
     red_l_x1, red_l_x2 = int(width * 0.32), int(width * 0.40)
@@ -63,20 +64,21 @@ def test_everything():
     
     center_pt = (int(width * 0.5), int(height * 0.45))
     size = 10
+    g_size = 5 # Ground thickness
 
     # Draw strips (Upper/Red, Middle/Orange, Ground/Yellow)
     cv2.rectangle(img, (red_l_x1, upper_y-size), (red_l_x2, upper_y+size), (0, 0, 255), 2)
     cv2.rectangle(img, (red_r_x1, upper_y-size), (red_r_x2, upper_y+size), (0, 0, 255), 2)
     cv2.rectangle(img, (ora_l_x1, mid_y-size), (ora_l_x2, mid_y+size), (0, 165, 255), 2) 
     cv2.rectangle(img, (ora_r_x1, mid_y-size), (ora_r_x2, mid_y+size), (0, 165, 255), 2)
-    cv2.rectangle(img, (ora_l_x1, ground_y-size), (ora_l_x2, ground_y+size), (0, 255, 255), 2) # Yellow for ground
-    cv2.rectangle(img, (ora_r_x1, ground_y-size), (ora_r_x2, ground_y+size), (0, 255, 255), 2)
+    cv2.rectangle(img, (ora_l_x1, ground_y-g_size), (ora_l_x2, ground_y+g_size), (0, 255, 255), 2) 
+    cv2.rectangle(img, (ora_r_x1, ground_y-g_size), (ora_r_x2, ground_y+g_size), (0, 255, 255), 2)
     
     cv2.circle(img, center_pt, 5, (255, 0, 0), -1)
     
     # Player check regions
-    cv2.rectangle(img, (int(width * 0.34)-15, ground_y-15), (int(width * 0.34)+15, ground_y+15), (0, 255, 0), 1)
-    cv2.rectangle(img, (int(width * 0.66)-15, ground_y-15), (int(width * 0.66)+15, ground_y+15), (0, 255, 0), 1)
+    cv2.rectangle(img, (int(width * 0.34)-15, player_check_y-15), (int(width * 0.34)+15, player_check_y+15), (0, 255, 0), 1)
+    cv2.rectangle(img, (int(width * 0.66)-15, player_check_y-15), (int(width * 0.66)+15, player_check_y+15), (0, 255, 0), 1)
 
     debug_path = os.path.join(project_root, "test_capture_debug.png")
     cv2.imwrite(debug_path, img)
