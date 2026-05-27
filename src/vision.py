@@ -105,9 +105,9 @@ class TimbermanVision:
         u_l, u_r = check_strip(red_l_x1, red_l_x2, upper_y), check_strip(red_r_x1, red_r_x2, upper_y)
         m_l, m_r = check_strip(ora_l_x1, ora_l_x2, mid_y), check_strip(ora_r_x1, ora_r_x2, mid_y)
         
-        # Ground level uses reduced thickness (5) to avoid horizon line
-        g_l = check_strip(ora_l_x1, ora_l_x2, ground_y, thickness=5)
-        g_r = check_strip(ora_r_x1, ora_r_x2, ground_y, thickness=5)
+        # Ground level thickness increased to 10 (matching Orange) for better density detection
+        g_l = check_strip(ora_l_x1, ora_l_x2, ground_y, thickness=10)
+        g_r = check_strip(ora_r_x1, ora_r_x2, ground_y, thickness=10)
 
         # 3. Logical Override (Masking):
         if player_pos == 0: # Player is LEFT
