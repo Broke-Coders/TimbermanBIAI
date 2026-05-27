@@ -24,14 +24,16 @@ def live_test():
             obs = vision.get_observation()
             
             # Mapping from vision.py: 
-            # [Red_L, Red_R, Orange_L, Orange_R, Player_Pos]
+            # [Upper_L, Upper_R, Mid_L, Mid_R, Ground_L, Ground_R, Player_Pos]
             u_l = "[!] " if obs[0] == 1.0 else "    "
             u_r = " [!]" if obs[1] == 1.0 else "    "
-            l_l = "[X] " if obs[2] == 1.0 else "    "
-            l_r = " [X]" if obs[3] == 1.0 else "    "
-            p_pos = "LEFT " if obs[4] == 0.0 else "RIGHT"
+            m_l = "[X] " if obs[2] == 1.0 else "    "
+            m_r = " [X]" if obs[3] == 1.0 else "    "
+            g_l = "[#] " if obs[4] == 1.0 else "    "
+            g_r = " [#]" if obs[5] == 1.0 else "    "
+            p_pos = "LEFT " if obs[6] == 0.0 else "RIGHT"
             
-            print(f"Upper: {u_l} {u_r} | Lower: {l_l} {l_r} | Player: {p_pos}", end='\r')
+            print(f"Upper: {u_l}{u_r} | Mid: {m_l}{m_r} | Ground: {g_l}{g_r} | Player: {p_pos}", end='\r')
             time.sleep(0.05)
             
     except KeyboardInterrupt:

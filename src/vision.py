@@ -48,21 +48,20 @@ class TimbermanVision:
         return False
 
     def get_observation(self):
-        """Narrow-Vision 3.2: Precision horizontal scan strips with decoupled widths."""
+        """Full-Height Vision 3.1: Triple-level horizontal scan strips for total safety."""
         img = self.get_screenshot()
         height, width = img.shape[:2]
 
         # Y-Levels
-        upper_y = int(height * 0.45) # Highest (Red)
-        lower_y = int(height * 0.65) # Level i+1 (Orange)
-        player_check_y = int(height * 0.76)
+        upper_y = int(height * 0.45) # Level i+2 (Red / Highest)
+        mid_y = int(height * 0.65)   # Level i+1 (Orange / Middle)
+        ground_y = int(height * 0.76) # Level i (Yellow / Ground - Same as player)
 
-        # X-Ranges: RED (Highest) - 8% width
+        # X-Ranges: Upper (Red) - 8% width
         red_l_x1, red_l_x2 = int(width * 0.32), int(width * 0.40)
         red_r_x1, red_r_x2 = int(width * 0.60), int(width * 0.68)
         
-        # X-Ranges: ORANGE (Level i+1 / Middle) - 6.5% width (1.5% narrower)
-        # Prevents false positives from the ninja's sword
+        # X-Ranges: Middle & Ground (Orange/Yellow) - 6.5% width
         ora_l_x1, ora_l_x2 = int(width * 0.335), int(width * 0.40)
         ora_r_x1, ora_r_x2 = int(width * 0.60), int(width * 0.665)
 
@@ -71,7 +70,6 @@ class TimbermanVision:
             y1, y2 = max(0, y-thickness), min(height, y+thickness)
             roi = img[y1:y2, x1:x2]
             if roi.size == 0: return 0.0
-            # If the darkest pixel is below 40, a foreground object (branch) is detected
             return 1.0 if np.min(roi) < threshold else 0.0
 
         def get_region_mean(x, y, size=15):
@@ -79,17 +77,19 @@ class TimbermanVision:
             x1, x2 = max(0, x-size), min(width, x+size)
             return np.mean(img[y1:y2, x1:x2])
 
-        # 1. Player Position (Relative check at ground level)
-        left_player_val = get_region_mean(int(width * 0.34), player_check_y)
-        right_player_val = get_region_mean(int(width * 0.66), player_check_y)
+        # 1. Player Position (Relative check)
+        left_player_val = get_region_mean(int(width * 0.34), ground_y)
+        right_player_val = get_region_mean(int(width * 0.66), ground_y)
         player_pos = 0 if left_player_val < right_player_val else 1
 
-        # 2. Dual-Level Branch Detection (The 5D Vector)
-        # Order: [Red_L, Red_R, Orange_L, Orange_R, Player_Pos]
+        # 2. Triple-Level Branch Detection (The 7D Vector)
+        # Order: [Upper_L, Upper_R, Mid_L, Mid_R, Ground_L, Ground_R, Player_Pos]
         return np.array([
-            check_strip(red_l_x1, red_l_x2, upper_y), # obs[0] (Red / Highest)
-            check_strip(red_r_x1, red_r_x2, upper_y), # obs[1] (Red / Highest)
-            check_strip(ora_l_x1, ora_l_x2, lower_y), # obs[2] (Orange / i+1)
-            check_strip(ora_r_x1, ora_r_x2, lower_y), # obs[3] (Orange / i+1)
-            float(player_pos)                # obs[4]
+            check_strip(red_l_x1, red_l_x2, upper_y), # obs[0] (Upper / Red)
+            check_strip(red_r_x1, red_r_x2, upper_y), # obs[1] (Upper / Red)
+            check_strip(ora_l_x1, ora_l_x2, mid_y),   # obs[2] (Middle / Orange)
+            check_strip(ora_r_x1, ora_r_x2, mid_y),   # obs[3] (Middle / Orange)
+            check_strip(ora_l_x1, ora_l_x2, ground_y),# obs[4] (Ground / Yellow)
+            check_strip(ora_r_x1, ora_r_x2, ground_y),# obs[5] (Ground / Yellow)
+            float(player_pos)                        # obs[6]
         ], dtype=np.float32)
