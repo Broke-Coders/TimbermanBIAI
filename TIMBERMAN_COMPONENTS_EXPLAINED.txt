@@ -1,0 +1,117 @@
+================================================================================
+           SZCZEGÓŁOWA ANALIZA KOMPONENTÓW I TECHNIK: TIMBERMAN AI
+================================================================================
+
+1. KLIKANIE I STEROWANIE (Input Simulation)
+-------------------------------------------
+BIBLIOTEKA: PyDirectInput
+DLACZEGO TA?: W przeciwieństwie do standardowego `pyautogui`, PyDirectInput wysyła
+skan-kody klawiatury bezpośrednio do systemu (DirectX/Scancodes). Jest to kluczowe
+w grach, które ignorują "wirtualne" kliknięcia systemowe.
+
+TECHNIKI:
+- Focus Window (ctypes + Win32 API): Używamy funkcji `SetForegroundWindow`, aby 
+  wymusić na Windowsie przekazanie sterowania do okna gry. Bez tego bot mógłby 
+  klikać w tło (np. w edytor kodu).
+- Pause Policy: `pydirectinput.PAUSE = 0.01` - minimalne opóźnienie między 
+  ruchami, aby nie "zapchać" kolejki zdarzeń systemu.
+
+2. OBRAZ I WIZJA (Screen Capture & Perception)
+----------------------------------------------
+BIBLIOTEKA: MSS (Multiple Screen Shot)
+DLACZEGO TA?: Jest to jedna z najszybszych bibliotek do zrzutów ekranu w Pythonie. 
+Działa na poziomie systemowym (C-extensions), co pozwala na przechwytywanie 
+klatek w czasie rzeczywistym bez obciążania procesora.
+
+TECHNIKI:
+- DPI Awareness (ctypes): Gry często działają w innej rozdzielczości niż pulpit 
+  (skalowanie 125% lub 150%). Nasza technika wymusza na systemie odczyt 1:1, 
+  dzięki czemu współrzędne sensorów (np. 35% szerokości) zawsze trafiają w ten 
+  sam punkt, niezależnie od ustawień ekranu użytkownika.
+- Region-Based Averaging (NumPy): Zamiast sprawdzać 1 piksel (który może być 
+  szumem lub płatkiem śniegu w grze), bot wycina kwadrat 10x10 px i oblicza 
+  ŚREDNIĄ jasność wszystkich 100 pikseli. To czyni go odpornym na detale graficzne.
+
+3. LOGIKA DIAGNOSTYCZNA (Jak działa test_all.py?)
+-------------------------------------------------
+Skrypt `test_all.py` to "stacja kontrolna". Działa w 6 etapach:
+
+ETAP 1: Detekcja okna
+- GDZIE W KODZIE: `test_all.py` (użycie `gw.getWindowsWithTitle`).
+- OPIS: Szuka procesu o tytule "Timberman". Jeśli go nie ma, przerywa pracę, aby 
+  nie próbować klikać "w próżnię".
+
+ETAP 2: Aktywacja (Focus)
+- GDZIE W KODZIE: `controller.py` -> `TimbermanController.focus_window()`.
+- OPIS: Wymusza wysunięcie gry na pierwszy plan za pomocą Win32 API.
+
+ETAP 3: Mapowanie współrzędnych
+- GDZIE W KODZIE: `test_all.py` (obliczanie zmiennych `left_x`, `right_x`, `y_level`).
+- OPIS: Pobiera rozmiar okna i przelicza procentowe pozycje sensorów 
+  na konkretne współrzędne pikseli (np. 35% szerokości = 282 px).
+
+ETAP 4: Wizualizacja (test_capture_debug.png)
+- GDZIE W KODZIE: `test_all.py` (użycie `cv2.rectangle`, `cv2.circle` i `cv2.imwrite`).
+- OPIS: To najważniejszy moment. Skrypt rysuje na zrzucie ekranu kwadraty sensorów, 
+  dzięki czemu widzimy "oczami bota".
+
+ETAP 5: Weryfikacja progów (Threshold Check)
+- GDZIE W KODZIE: `vision.py` -> `get_observation()` oraz `test_all.py` -> `get_mean()`.
+- OPIS: Skrypt wypisuje w konsoli średnią jasność z każdego kwadratu. 
+  Porównuje to z naszym progiem (70). Jeśli wartość < 70, bot uznaje to za gałąź.
+
+ETAP 6: Test funkcjonalny
+- GDZIE W KODZIE: `controller.py` -> `move_left()` i `move_right()`.
+- OPIS: Na koniec skrypt wykonuje dwa fizyczne ruchy. Jeśli drwal skoczy, 
+  wiemy, że cała ścieżka (Wizja -> Decyzja -> Klawiatura) działa.
+
+4. UCZENIE MASZYNOWE (Technika PPO)
+----------------------------------
+ZASTOSOWANIE: Stable-Baselines3
+TECHNIKA: Dimensionality Reduction (Redukcja wymiarowości). 
+Zamiast wysyłać do sieci neuronowej cały obraz (np. 500 000 pikseli), wysyłamy 
+tylko 3 liczby. To tak, jakbyśmy zamienili czytanie całej książki na przeczytanie 
+3 słów kluczowych. Dzięki temu sieć neuronowa (PPO) uczy się 1000x szybciej.
+
+5. SYNCHRONIZACJA CZASOWA (Temporal Sync)
+-----------------------------------------
+TECHNIKA: 100ms Animation Buffer. 
+W grze po kliknięciu klawisza następuje animacja cięcia. Bot musi "zamknąć oczy" 
+na 100 milisekund, aby klatka obrazu zdążyła się odświeżyć. Bez tego bot 
+podejmowałby decyzję na podstawie poprzedniego (nieaktualnego) stanu gry.
+
+6. INTERPRETACJA KONSOLI (Co oznaczają komunikaty w test_all.py?)
+--------------------------------------------------------------
+Podczas pracy skryptu, konsola wypisuje kluczowe parametry. Oto ich znaczenie:
+
+- "Project root detected at: [ścieżka]"
+  INFORMACJA: Potwierdzenie, gdzie skrypt zapisuje pliki (powinna to być litera 
+  dysku sieciowego Y:\ lub folder projektu na pulpicie).
+
+- "Position: (X, Y), Size: WxH"
+  INFORMACJA: Dokładne współrzędne okna gry na ekranie VM. 
+  WAŻNE: Jeśli Size jest inne niż oczekiwane (np. 0x0), bot nie będzie widział gry.
+
+- "SENSOR DATA (Region Mean):"
+  * Left/Right Branch Val: Średnia jasność obszaru sensorów. 
+    - Jeśli < 70: Bot "widzi" gałąź (ciemny obiekt).
+    - Jeśli > 70: Bot "widzi" tło (jasny obiekt).
+  * Player Val: Średnia jasność miejsca, gdzie stoi drwal.
+    - Jeśli < 160: Drwal jest po lewej stronie (postać jest ciemniejsza niż tło).
+    - Jeśli > 160: Drwala nie ma po lewej (czyli stoi po prawej).
+
+- "Observation: [Left, Right, Pos]"
+  INFORMACJA: To jest to, co faktycznie "myśli" sieć neuronowa.
+  - [1.0, 0.0, 0.0] -> Gałąź jest tylko po lewej, gracz jest po lewej.
+  - [0.0, 1.0, 1.0] -> Gałąź jest po prawej, gracz jest po prawej.
+  WAŻNE: Jeśli widzisz [1.0, 1.0, X], to znaczy, że bot ma "podwójne widzenie" 
+  (źle ustawiony próg jasności).
+
+- "Game Over Detected: [True/False]"
+  INFORMACJA: Czy bot widzi niebieski napis końca gry. Jeśli gra trwa, 
+  powinno być zawsze False.
+
+- "Action: MOVE LEFT/RIGHT"
+  INFORMACJA: Potwierdzenie wysłania sygnału klawiatury. Jeśli to widzisz, 
+  a drwal się nie rusza, oznacza to problem z focusem okna.
+================================================================================

@@ -1,0 +1,54 @@
+PLAN IMPLEMENTACJI: TIMBERMAN AI (HYBRYDOWY AGENT BIOLOGICZNIE INSPIROWANY)
+Wersja: Zoptymalizowana (Fast-Track - 2 miesiące)
+
+1. FILOZOFIA PROJEKTU I INSPIRACJA BIOLOGICZNA
+----------------------------------------------
+Projekt odchodzi od "ciężkich" sieci CNN na rzecz hierarchicznego modelu przetwarzania informacji, co lepiej oddaje strukturę układu nerwowego wyższych ssaków:
+
+A. Cyfrowa Retina i Kora V1 (Moduł OpenCV):
+   - Funkcja: Ekstrakcja cech (Feature Extraction).
+   - Biologia: Siatkówka i wczesna kora wzrokowa nie przesyłają surowych obrazów, lecz sygnały o krawędziach, ruchu i kontraście.
+   - Realizacja: OpenCV analizuje tylko kluczowe punkty (ROI), redukując tysiące pikseli do prostego wektora stanu [gałąź_L, gałąź_P, poz_gracza].
+
+B. Kora Decyzyjna (Sieć MLP + PPO):
+   - Funkcja: Planowanie i egzekucja ruchów.
+   - Biologia: Odpowiednik kory przedczołowej, która operuje na abstrakcyjnych pojęciach dostarczonych przez układ wzrokowy.
+   - Realizacja: Stable-Baselines3 (MlpPolicy) uczy się strategii na bazie przetworzonych sygnałów.
+
+C. Uwaga Selektywna (Selective Attention):
+   - Naśladowanie mechanizmu skupiania wzroku tylko na istotnych dla przetrwania elementach (gałęzie), co drastycznie przyspiesza proces uczenia.
+
+2. STOS TECHNOLOGICZNY
+----------------------
+- Język: Python 3.10+
+- Reinforcement Learning: stable-baselines3 (PPO, MlpPolicy)
+- Input: pydirectinput (DirectInput scan codes dla Steam)
+- Wizja: mss (przechwytywanie) + OpenCV (ekstrakcja cech punktowych)
+- Statystyki: TensorBoard / Weights & Biases
+
+3. HARMONOGRAM (8 TYGODNI)
+--------------------------
+Tydzień 1: Sterowanie (pydirectinput) i automatyczny reset gry na Steam.
+Tydzień 2-3: Budowa "Cyfrowej Retiny" (OpenCV) – detekcja punktowa gałęzi.
+Tydzień 4: Integracja Gymnasium Env – stworzenie systemu nagród i kar.
+Tydzień 5: Trening modelu MLP – szybka iteracja i pierwsze rekordy.
+Tydzień 6: Dodanie FrameStacking (poczucie czasu/tempa spadania drzewa).
+Tydzień 7: Testy wydajnościowe, porównanie z wynikami ludzi.
+Tydzień 8: Finalizacja dokumentacji i przygotowanie prezentacji.
+
+4. STRUKTURA KATALOGÓW
+----------------------
+TIMBERMAN/
+├── src/
+│   ├── vision.py        # Ekstrakcja cech (OpenCV)
+│   ├── controller.py    # Obsługa klawiatury (pydirectinput)
+│   ├── env_wrapper.py   # Logika Gymnasium
+│   └── train.py         # Skrypt uczenia PPO
+├── models/              # Zapisane agenty (.zip)
+└── logs/                # Statystyki uczenia
+
+5. KLUCZOWE METRYKI SUKCESU
+---------------------------
+- APM (Actions Per Minute) agenta.
+- Średni wynik (Score) na 100 sesji.
+- Szybkość konwergencji (czas potrzebny do osiągnięcia stabilnej gry).

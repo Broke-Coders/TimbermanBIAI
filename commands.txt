@@ -1,0 +1,6 @@
+1) Set-ExecutionPolicy RemoteSigned
+2) .venv\Scripts\activate
+3a)  python Y:\src\test_all.py
+3b) python Y:\src\train.py
+4) tensorboard --logdir=logs
+5) python Y:\src\capture_game.py
