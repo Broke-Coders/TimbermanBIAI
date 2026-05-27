@@ -65,12 +65,31 @@ class TimbermanVision:
         ora_l_x1, ora_l_x2 = int(width * 0.335), int(width * 0.40)
         ora_r_x1, ora_r_x2 = int(width * 0.60), int(width * 0.665)
 
-        def check_strip(x1, x2, y, thickness=10, threshold=40):
-            """Scans a narrow horizontal strip for black outlines."""
+        def check_strip(x1, x2, y, thickness=10, threshold=40, min_density=0.02):
+            """
+            Scans a horizontal strip for black outlines using pixel density.
+            Ignores small noise like sprinkles by requiring a minimum density.
+            """
             y1, y2 = max(0, y-thickness), min(height, y+thickness)
             roi = img[y1:y2, x1:x2]
             if roi.size == 0: return 0.0
-            return 1.0 if np.min(roi) < threshold else 0.0
+
+            # Convert to grayscale for faster thresholding
+            gray_roi = cv2.cvtColor(roi, cv2.COLOR_BGR2GRAY)
+
+            # Binary threshold: pixels darker than 'threshold' become 255 (white)
+            _, binary = cv2.threshold(gray_roi, threshold, 255, cv2.THRESH_BINARY_INV)
+
+            # Count pixels that match the "Black Outline" criteria
+            dark_pixel_count = cv2.countNonZero(binary)
+
+            # Calculate density (percentage of ROI covered by outline)
+            total_pixels = roi.shape[0] * roi.shape[1]
+            density = dark_pixel_count / total_pixels
+
+            # Only return 1.0 if the black mass is significant enough to be a branch
+            return 1.0 if density > min_density else 0.0
+
 
         def get_region_mean(x, y, size=15):
             y1, y2 = max(0, y-size), min(height, y+size)
