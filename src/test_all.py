@@ -64,7 +64,7 @@ def test_everything():
     
     center_pt = (int(width * 0.5), int(height * 0.45))
     size = 10
-    g_size = 5 # Ground thickness
+    g_size = 10 # Ground thickness (increased to match Orange)
 
     # Draw strips (Upper/Red, Middle/Orange, Ground/Yellow)
     cv2.rectangle(img, (red_l_x1, upper_y-size), (red_l_x2, upper_y+size), (0, 0, 255), 2)
