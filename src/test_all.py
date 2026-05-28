@@ -50,9 +50,7 @@ def test_everything():
     
     # Define Full-Height Vision 3.3 visualization
     upper_y = int(height * 0.45) # Red
-    mid_y = int(height * 0.65)   # Orange
-    ground_y = int(height * 0.70) # Yellow (Adjusted for horizon fix)
-    player_check_y = int(height * 0.76) # Ground level for player check
+    mid_y = int(height * 0.63)   # Orange
     
     # RED (Highest) - 8% width strips
     red_l_x1, red_l_x2 = int(width * 0.32), int(width * 0.40)
@@ -71,14 +69,9 @@ def test_everything():
     cv2.rectangle(img, (red_r_x1, upper_y-size), (red_r_x2, upper_y+size), (0, 0, 255), 2)
     cv2.rectangle(img, (ora_l_x1, mid_y-size), (ora_l_x2, mid_y+size), (0, 165, 255), 2) 
     cv2.rectangle(img, (ora_r_x1, mid_y-size), (ora_r_x2, mid_y+size), (0, 165, 255), 2)
-    cv2.rectangle(img, (ora_l_x1, ground_y-g_size), (ora_l_x2, ground_y+g_size), (0, 255, 255), 2) 
-    cv2.rectangle(img, (ora_r_x1, ground_y-g_size), (ora_r_x2, ground_y+g_size), (0, 255, 255), 2)
     
     cv2.circle(img, center_pt, 5, (255, 0, 0), -1)
     
-    # Player check regions
-    cv2.rectangle(img, (int(width * 0.34)-15, player_check_y-15), (int(width * 0.34)+15, player_check_y+15), (0, 255, 0), 1)
-    cv2.rectangle(img, (int(width * 0.66)-15, player_check_y-15), (int(width * 0.66)+15, player_check_y+15), (0, 255, 0), 1)
 
     debug_path = os.path.join(project_root, "test_capture_debug.png")
     cv2.imwrite(debug_path, img)
@@ -86,11 +79,9 @@ def test_everything():
     
     # 5. Get Observation Test
     obs = vision.get_observation()
-    print(f"Observation (7D):")
+    print(f"Observation (4D):")
     print(f" - Upper [L:{obs[0]}, R:{obs[1]}]")
     print(f" - Middle [L:{obs[2]}, R:{obs[3]}]")
-    print(f" - Ground [L:{obs[4]}, R:{obs[5]}]")
-    print(f" - Player Pos: {'LEFT' if obs[6]==0 else 'RIGHT'} ({obs[6]})")
     print(f"Game Over Detected: {vision.is_game_over()}")
     print("WARNING: Performing LEFT and RIGHT moves in 2 seconds...")
     time.sleep(2)

@@ -5,8 +5,8 @@ import ctypes
 
 class TimbermanController:
     def __init__(self, window_title="Timberman"):
-        # Configure pydirectinput
-        pydirectinput.PAUSE = 0.01
+        # Set PAUSE to 0 for maximum speed
+        pydirectinput.PAUSE = 0
         self.window_title = window_title
 
     def focus_window(self):

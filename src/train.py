@@ -1,8 +1,12 @@
 import pygetwindow as gw
 from stable_baselines3 import PPO
+from stable_baselines3.common.vec_env import DummyVecEnv, VecFrameStack # NOWE IMPORTY
 from env_wrapper import TimbermanEnv
+from stable_baselines3.common.monitor import Monitor
 from stable_baselines3.common.callbacks import CheckpointCallback
 import os
+
+from datetime import datetime
 
 def train():
     # Get the directory where the script is located
@@ -11,13 +15,19 @@ def train():
     
     logs_dir = os.path.join(project_root, "logs")
     models_dir = os.path.join(project_root, "models")
+    
+    # Ensure directories exist
+    os.makedirs(models_dir, exist_ok=True)
+    os.makedirs(logs_dir, exist_ok=True)
 
-    # Save a checkpoint every 50,000 steps
+    # Save a checkpoint every 5,000 steps (much more frequent!)
     checkpoint_callback = CheckpointCallback(
-        save_freq=50000,
+        save_freq=5000,
         save_path=models_dir,
-        name_prefix="timberman_ppo_checkpoint"
+        name_prefix="ppo_checkpoint"
     )
+
+    # ... (rest of window detection and env setup remains the same) ...
 
     # 1. Dynamically find the game window
     title = "Timberman"
@@ -34,7 +44,10 @@ def train():
     game_region = {"top": win.top, "left": win.left, "width": win.width, "height": win.height}
 
     # 2. Initialize Environment
-    env = TimbermanEnv(game_region=game_region)
+    base_env = TimbermanEnv(game_region=game_region)
+
+    vec_env = DummyVecEnv([lambda: Monitor(base_env)])
+    env = VecFrameStack(vec_env, n_stack=4)
 
     # 3. Configure PPO Agent (Load existing or create new)
     # Look for the latest checkpoint or interrupted model
@@ -53,8 +66,11 @@ def train():
             "MlpPolicy", 
             env, 
             verbose=1, 
-            learning_rate=0.0003,
-            n_steps=2048,
+            learning_rate=0.0005,
+            n_steps=512,
+            ent_coef=0.01,
+            gamma=0.98,
+            policy_kwargs=dict(net_arch=[32, 32]),
             batch_size=64,
             n_epochs=10,
             tensorboard_log=logs_dir
