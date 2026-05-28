@@ -29,11 +29,8 @@ def live_test():
             u_r = " [!]" if obs[1] == 1.0 else "    "
             m_l = "[X] " if obs[2] == 1.0 else "    "
             m_r = " [X]" if obs[3] == 1.0 else "    "
-            g_l = "[#] " if obs[4] == 1.0 else "    "
-            g_r = " [#]" if obs[5] == 1.0 else "    "
-            p_pos = "LEFT " if obs[6] == 0.0 else "RIGHT"
             
-            print(f"Upper: {u_l}{u_r} | Mid: {m_l}{m_r} | Ground: {g_l}{g_r} | Player: {p_pos}", end='\r')
+            print(f"Upper: {u_l}{u_r} | Mid: {m_l}{m_r}", end='\r')
             time.sleep(0.05)
             
     except KeyboardInterrupt:

@@ -14,7 +14,7 @@ class TimbermanEnv(gym.Env):
         self.action_space = spaces.Discrete(2)
         
         # Observations: [Upper_L, Upper_R, Mid_L, Mid_R, Ground_L, Ground_R, Pos]
-        self.observation_space = spaces.Box(low=0, high=1, shape=(7,), dtype=np.float32)
+        self.observation_space = spaces.Box(low=0, high=1, shape=(4,), dtype=np.float32)
 
     def step(self, action):
         # 1. Execute action
@@ -23,9 +23,9 @@ class TimbermanEnv(gym.Env):
         else:
             self.controller.move_right()
 
-        # Wait for animation to finish (crucial for screen-based RL)
+        # Reduced delay from 0.1 to 0.04 to allow higher speed at 160+ scores
         import time
-        time.sleep(0.1)
+        time.sleep(0.04)
 
         # 2. Get new observation
         obs = self.vision.get_observation()
