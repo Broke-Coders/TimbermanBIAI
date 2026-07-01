@@ -29,4 +29,6 @@ def analyze_logs(log_dir):
                     print(f"  Final Mean Length: {lengths[-1]}")
 
 if __name__ == "__main__":
-    analyze_logs("logs")
+    script_dir = os.path.dirname(os.path.abspath(__file__))
+    log_path = os.path.join(os.path.dirname(os.path.dirname(script_dir)), "DATA", "logs")
+    analyze_logs(log_path)
