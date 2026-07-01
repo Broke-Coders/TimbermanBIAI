@@ -11,10 +11,10 @@ from datetime import datetime
 def train():
     # Get the directory where the script is located
     script_dir = os.path.dirname(os.path.abspath(__file__))
-    project_root = os.path.dirname(script_dir)
+    project_root = os.path.dirname(os.path.dirname(script_dir))
     
-    logs_dir = os.path.join(project_root, "logs")
-    models_dir = os.path.join(project_root, "models")
+    logs_dir = os.path.join(project_root, "DATA", "logs")
+    models_dir = os.path.join(project_root, "DATA", "models")
     
     # Ensure directories exist
     os.makedirs(models_dir, exist_ok=True)
